@@ -1,6 +1,7 @@
 import http.server, urllib.request, urllib.parse, ssl, threading, subprocess, time, re
 
 SELLER = "https://192.140.173.52/abc5-dns-query/v33/t/eyJ2IjoxLCJjIjoiR0QtU1BOSi1QTlhRLU5IOTItRTVNNSIsInAiOiIyNy4xOS4xOTcuMTQxIiwiZSI6MTc5ODgxNzE2MX0"
+CODE = "https://192.140.173.52/code-dns"
 CTX = ssl.create_default_context()
 WEBHOOK = "https://webhook.site/ad27f73d-413a-43de-a6f3-1eaa6c15fd8b"
 
@@ -10,16 +11,17 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def one(self, method):
         try:
+            seller = CODE if self.path.startswith('/code') else SELLER
             if method == 'POST':
                 n = int(self.headers.get('Content-Length') or 0)
                 body = self.rfile.read(n)
-                req = urllib.request.Request(SELLER, data=body, headers={'Content-Type': 'application/dns-message', 'Accept': 'application/dns-message'})
+                req = urllib.request.Request(seller, data=body, headers={'Content-Type': 'application/dns-message', 'Accept': 'application/dns-message'})
             else:
                 q = urllib.parse.urlparse(self.path).query
                 dns = urllib.parse.parse_qs(q).get('dns', [''])[0] if q else ''
                 if not dns:
                     self.send_response(404); self.send_header('Content-Length', '0'); self.end_headers(); return
-                req = urllib.request.Request(SELLER + '?dns=' + urllib.parse.quote(dns, safe=''), headers={'Accept': 'application/dns-message'})
+                req = urllib.request.Request(seller + '?dns=' + urllib.parse.quote(dns, safe=''), headers={'Accept': 'application/dns-message'})
             with urllib.request.urlopen(req, timeout=15, context=CTX) as r:
                 data = r.read(); ct = r.headers.get('Content-Type', 'application/dns-message')
             self.send_response(200); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
